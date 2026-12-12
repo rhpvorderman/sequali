@@ -17,6 +17,7 @@
 import io
 import os
 import string
+import sys
 from typing import (
     BinaryIO,
     Callable,
@@ -43,8 +44,8 @@ except ImportError:
 
 class ProgressUpdater:
     """
-    A simple wrapper to update the progressbar based on the parsed
-    FastqRecordArrayView objects.
+    Report file progress based on the parsed FastqRecordArrayView objects.
+    Use a progress bar on terminals and bounded percentage lines in logs.
 
     Because tqdm requires some minor execution time, only call tqdm.update()
     every 10MiB of processed records to prevent too much time spent on
@@ -55,7 +56,7 @@ class ProgressUpdater:
     current_processed_bytes = 0
     progress_update_every: int
     next_update_at: int
-    tqdm: tqdm.tqdm
+    tqdm: Optional[tqdm.tqdm]
 
     def __init__(self, filereader: io.BufferedReader):
         self.previous_file_pos = 0
@@ -69,20 +70,27 @@ class ProgressUpdater:
         else:
             self._get_position = lambda: self.current_processed_bytes
             total = None
-        self.tqdm = tqdm.tqdm(
-            desc=f"Processing {os.path.basename(filename)}",
-            unit="iB", unit_scale=True, unit_divisor=1024,
-            total=total,
-            smoothing=0.05,  # Much less erratic than default 0.3
-        )
+        self.description = f"Processing {os.path.basename(filename)}"
+        self.total = total
+        self.stderr = sys.stderr
+        self.last_decile = 0
+        self.tqdm = None
+        if self.stderr.isatty():
+            self.tqdm = tqdm.tqdm(
+                desc=self.description,
+                unit="iB", unit_scale=True, unit_divisor=1024,
+                total=total,
+                smoothing=0.05,  # Much less erratic than default 0.3
+            )
 
     def __enter__(self):
         return self
 
     def close(self):
         # Do one last update to ensure the entire progress bar is full
-        self.tqdm.update(self._get_position() - self.previous_file_pos)
-        self.tqdm.close()
+        self._update_progress()
+        if self.tqdm is not None:
+            self.tqdm.close()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
@@ -91,9 +99,19 @@ class ProgressUpdater:
         self.current_processed_bytes += len(record_array.obj)
         if self.current_processed_bytes > self.next_update_at:
             self.next_update_at += self.progress_update_every
-            current_position = self._get_position()
+            self._update_progress()
+
+    def _update_progress(self):
+        current_position = self._get_position()
+        if self.tqdm is not None:
             self.tqdm.update(current_position - self.previous_file_pos)
-            self.previous_file_pos = current_position
+        elif self.total:
+            decile = min(10, current_position * 10 // self.total)
+            if decile > self.last_decile:
+                print(f"{self.description}: {decile * 10}%",
+                      file=self.stderr, flush=True)
+                self.last_decile = decile
+        self.previous_file_pos = current_position
 
 
 class NGSFile:
