@@ -105,6 +105,12 @@ COMMON_GRAPH_STYLE_OPTIONS = dict(
 
 QUALITY_DISTRIBUTION_STYLE = pygal.style.Style(colors=QUALITY_COLORS,
                                                **COMMON_GRAPH_STYLE_OPTIONS)
+# Top 1%, top 5%, mean, bottom 5%, bottom 1%, in legend order.
+QUALITY_PERCENTILE_STYLE = pygal.style.DefaultStyle(
+    colors=(QUALITY_COLORS[-1], QUALITY_COLORS[8], "#188038",
+            QUALITY_COLORS[1], QUALITY_COLORS[0]),
+    **COMMON_GRAPH_STYLE_OPTIONS,
+)
 ONE_SERIE_STYLE = pygal.style.DefaultStyle(colors=("#33cc33",),  # Green
                                            **COMMON_GRAPH_STYLE_OPTIONS)
 MULTIPLE_SERIES_STYLE = pygal.style.DefaultStyle(**COMMON_GRAPH_STYLE_OPTIONS)
@@ -652,10 +658,7 @@ class PerPositionMeanQualityAndSpread(ReportModule):
             y_title="phred score",
             y_labels=list(range(0, 51, 10)),
             range=(0.0, 50.0),
-            style=pygal.style.DefaultStyle(
-                colors=["#000000"] * 12,
-                **COMMON_GRAPH_STYLE_OPTIONS,
-                ),
+            style=QUALITY_PERCENTILE_STYLE,
             **label_settings(self.x_labels),
             **COMMON_GRAPH_OPTIONS,
         )
@@ -681,10 +684,7 @@ class PerPositionMeanQualityAndSpread(ReportModule):
             y_title="phred score",
             y_labels=list(range(0, 51, 10)),
             range=(0.0, 50.0),
-            style=pygal.style.DefaultStyle(
-                colors=["#000000"] * 12,
-                **COMMON_GRAPH_STYLE_OPTIONS,
-                ),
+            style=QUALITY_PERCENTILE_STYLE,
             x_labels=[str(x) for x in
                       range(1, len(self.front_percentiles[0][1]) + 1)],
             show_minor_x_labels=False,
@@ -713,10 +713,7 @@ class PerPositionMeanQualityAndSpread(ReportModule):
             y_title="phred score",
             y_labels=list(range(0, 51, 10)),
             range=(0.0, 50.0),
-            style=pygal.style.DefaultStyle(
-                colors=["#000000"] * 12,
-                **COMMON_GRAPH_STYLE_OPTIONS,
-                ),
+            style=QUALITY_PERCENTILE_STYLE,
             x_labels=[str(x) for x in
                       range(-len(self.end_percentiles[0][1]), 0)],
             show_minor_x_labels=False,

@@ -29,3 +29,21 @@ def test_per_position_mean_quality_one_nuc():
         array.array('Q', [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
     )
     assert module
+
+
+def test_quality_percentile_legend_colors():
+    # Each line needs a distinct legend swatch, also on the end-anchored plots.
+    series = [
+        ("top 1%", [40.0, 41.0]),
+        ("top 5%", [35.0, 36.0]),
+        ("mean", [25.0, 26.0]),
+        ("bottom 5%", [15.0, 16.0]),
+        ("bottom 1%", [10.0, 11.0]),
+    ]
+    module = report_modules.PerPositionMeanQualityAndSpread(
+        ["1", "2"], series, series, series)
+    plots = module.plots()
+    colors = plots[0].config.style.colors[:len(series)]
+    assert len(set(colors)) == len(series)
+    for plot in plots[1:]:
+        assert plot.config.style.colors[:len(series)] == colors
