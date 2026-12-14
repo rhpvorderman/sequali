@@ -12,6 +12,8 @@ version develop
 + Write plain percentage updates instead of a progress bar when stderr is
   redirected.
 + Speed up the adapter finder module for non-avx2 targets.
++ Distinguish the five lines in the per-position quality plots by color.
+  The legend uses the same colors for the whole read, read start and read end.
 + Fix a use-after-free in the FASTQ parser that could cause crashes or
   garbled read names on paired-end data where R2 reads are longer than
   R1 reads.
