@@ -26,6 +26,19 @@ from sequali.__main__ import main
 TEST_DATA = Path(__file__).parent / "data"
 
 
+def test_redirected_progress(tmp_path, monkeypatch, capsys):
+    fastq = tmp_path / "synthetic.fastq"
+    fastq.write_bytes(b"@read\nACGT\n+\nIIII\n")
+    monkeypatch.setattr(sys, "argv", ["sequali", "--dir", str(tmp_path), str(fastq)])
+
+    main()
+
+    stderr = capsys.readouterr().err
+    assert "\r" not in stderr
+    assert stderr.endswith("Processing synthetic.fastq: 100%\n")
+    assert (tmp_path / "synthetic.fastq.json").is_file()
+
+
 def test_simple_fastq(tmp_path):
     simple_fastq = TEST_DATA / "simple.fastq"
     sys.argv = ["", "--dir", str(tmp_path), str(simple_fastq)]
